@@ -1,0 +1,11 @@
+.DS_Store
+*.swp
+*~
+
+# IDE
+.idea/
+.vscode/
+
+# Local secrets / generated artifacts (just in case)
+*.keytab
+.env

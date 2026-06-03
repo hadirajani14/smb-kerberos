@@ -1,0 +1,72 @@
+services:
+  kdc:
+    build: ./kdc
+    container_name: kdc
+    hostname: kdc.example.local
+    domainname: example.local
+    environment:
+      REALM: EXAMPLE.LOCAL
+      MASTER_PASSWORD: masterpass
+      SAMBA_FQDN: samba.example.local
+      KRB_USER: alice
+    networks:
+      kerberos_net:
+        aliases:
+          - kdc.example.local
+    volumes:
+      - keytabs:/keytabs
+      - kdc-data:/var/lib/krb5kdc
+    ports:
+      - "88:88/tcp"
+      - "88:88/udp"
+
+  samba:
+    build: ./samba
+    container_name: samba
+    hostname: samba.example.local
+    domainname: example.local
+    depends_on:
+      - kdc
+    environment:
+      REALM: EXAMPLE.LOCAL
+      KRB_USER: alice
+    networks:
+      kerberos_net:
+        aliases:
+          - samba.example.local
+    volumes:
+      - keytabs:/keytabs:ro
+      - samba-data:/srv/samba
+    ports:
+      - "445:445"
+
+  client:
+    build: ./client
+    container_name: client
+    hostname: client.example.local
+    domainname: example.local
+    depends_on:
+      - kdc
+      - samba
+    environment:
+      REALM: EXAMPLE.LOCAL
+      KRB_USER: alice
+      SAMBA_FQDN: samba.example.local
+    networks:
+      kerberos_net:
+        aliases:
+          - client.example.local
+    volumes:
+      - keytabs:/keytabs:ro
+    tty: true
+    stdin_open: true
+    command: ["tail", "-f", "/dev/null"]
+
+networks:
+  kerberos_net:
+    driver: bridge
+
+volumes:
+  keytabs:
+  kdc-data:
+  samba-data:
